@@ -39,6 +39,70 @@ function breadcrumb(name, path){
 
 const KEYWORDS_BASE = "mining company, diamond mining, diamond dealer, excavation services, mining contractors, earthmoving services, mining operations, surface mining, mining solutions, mining consultants, mining equipment, chrome mining, mineral trading South Africa";
 
+const jobHiringOrg = {
+  "@type": "Organization",
+  "name": "Mtanzani Excavating Diamond Dealer (Pty) Ltd",
+  "sameAs": SITE_URL,
+  "logo": SITE_URL + "/assets/img/brand/logo-full.png"
+};
+const jobBaseLocation = {
+  "@type": "Place",
+  "address": {
+    "@type": "PostalAddress",
+    "streetAddress": "Plot 156B Horensneck, R513 Brits Road",
+    "addressLocality": "Pretoria",
+    "postalCode": "0182",
+    "addressCountry": "ZA"
+  }
+};
+function jobPosting({ title, description, category, datePosted, validThrough }){
+  return {
+    "@context": "https://schema.org",
+    "@type": "JobPosting",
+    title, description,
+    identifier: { "@type": "PropertyValue", name: "Mtanzani Excavating Diamond Dealer", value: title.replace(/\s+/g, "-").toUpperCase() },
+    datePosted, validThrough,
+    employmentType: "FULL_TIME",
+    hiringOrganization: jobHiringOrg,
+    jobLocation: jobBaseLocation,
+    industry: "Mining",
+    occupationalCategory: category,
+    directApply: false
+  };
+}
+const JOB_POSTINGS = [
+  jobPosting({
+    title: "Mining Operations Supervisor",
+    description: "Supervise day-to-day mining operations at Mtanzani's fully owned Chrome Ore Mine, ensuring adherence to SHEQ standards, production targets and site safety protocols.",
+    category: "Mining Operations",
+    datePosted: "2026-08-01", validThrough: "2026-11-01"
+  }),
+  jobPosting({
+    title: "Logistics Coordinator",
+    description: "Coordinate commodity transport, scheduling and delivery reliability across Mtanzani's logistics and transport network.",
+    category: "Logistics & Transport",
+    datePosted: "2026-08-01", validThrough: "2026-11-01"
+  }),
+  jobPosting({
+    title: "Security Officer",
+    description: "Provide operational risk management and site security coordination protecting Mtanzani's people, product and assets.",
+    category: "Security Services",
+    datePosted: "2026-08-01", validThrough: "2026-11-01"
+  }),
+  jobPosting({
+    title: "Junior Geologist",
+    description: "Support geological assessment and resource planning at Mtanzani's Chrome Ore Mine under the Chief Geologist.",
+    category: "Mining & Geology",
+    datePosted: "2026-08-01", validThrough: "2026-11-01"
+  }),
+  jobPosting({
+    title: "Mineral Trading Assistant",
+    description: "Support mineral trading and dealer operations, assisting with supply facilitation and commercial transaction coordination.",
+    category: "Trading & Dealer Operations",
+    datePosted: "2026-08-01", validThrough: "2026-11-01"
+  })
+];
+
 const pages = [
   {
     slug: "home", file: "index.html", nav: "home",
@@ -140,7 +204,7 @@ const pages = [
     description: "Explore career opportunities at Mtanzani Excavating Diamond Dealer — mining, logistics, security, trading and corporate roles across South Africa.",
     keywords: "mining jobs South Africa, mining careers, mining vacancies, " + KEYWORDS_BASE,
     path: "/careers.html",
-    schema: ldjson(breadcrumb("Careers","/careers.html"))
+    schema: ldjson(breadcrumb("Careers","/careers.html")) + JOB_POSTINGS.map(ldjson).join("\n")
   },
   {
     slug: "news", file: "news.html", nav: "news",
