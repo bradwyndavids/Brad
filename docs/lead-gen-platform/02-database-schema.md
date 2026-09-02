@@ -16,7 +16,6 @@ erDiagram
 
     LEAD ||--o| CONTACT : "promotes to"
     LEAD }o--|| LEAD_SOURCE : "captured from"
-    LEAD }o--o{ SEGMENT : "member of"
     LEAD ||--o{ LEAD_SCORE : "scored by"
     LEAD ||--o{ CONSENT_RECORD : "gives"
     LEAD ||--o{ DEDUPE_MATCH : "matched via"
@@ -27,6 +26,10 @@ erDiagram
     CONTACT ||--o{ CALL_LOG : "called via"
     CONTACT ||--o{ NOTE : "annotated by"
     CONTACT ||--o{ AGENT_ASSIGNMENT : "assigned to"
+    CONTACT }o--o{ SEGMENT : "member of"
+    CONTACT ||--o{ LEAD_SCORE : "scored by"
+    CONTACT ||--o{ CONSENT_RECORD : "gives"
+    CONTACT ||--o{ DEDUPE_MATCH : "matched to"
 
     PIPELINE_STAGE ||--o{ PIPELINE_ENTRY : defines
 
@@ -348,10 +351,13 @@ CREATE TABLE AuditLog (
   unvalidated, or spam). Once validated and deduplicated it is **promoted** to a
   canonical **Contact**, which is what CRM, pipeline, and automation operate on.
   This keeps noisy inbound data from polluting the CRM's system of record.
-- `AgeGroup`, `Industry`, `Location`, `ProductInterest`, `FunnelStage` on `Contact`
-  are the four segmentation axes called out in the requirements; `Segment.FilterJson`
-  lets marketers combine them (and behavioural signals from `CommunicationLog` /
-  Cosmos events) into dynamic, auto-refreshing audiences.
+- `Industry`, `Location`, `ProductInterest` and `FunnelStage` are stored directly on
+  `Contact`; age group is *derived* at query/segment-evaluation time from
+  `Contact.DateOfBirth` rather than stored redundantly (avoids the value going
+  stale as time passes). Together these are the segmentation axes called out in
+  the requirements; `Segment.FilterJson` lets marketers combine them (and
+  behavioural signals from `CommunicationLog` / Cosmos events) into dynamic,
+  auto-refreshing audiences.
 - `ConsentRecord` is deliberately separate from `Contact` so consent history is
   immutable and auditable (POPIA/GDPR require proof of consent, not just a boolean).
 - Every write-path table that holds personal data is covered by `AuditLog` for

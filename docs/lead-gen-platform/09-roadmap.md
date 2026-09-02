@@ -21,7 +21,7 @@ gantt
     Call centre module (assign, log, queue)   :p1f, after p1b, 28d
     Core reporting dashboard                  :p1g, after p1d, 14d
     MVP hardening, UAT, POPIA/GDPR review     :p1h, after p1g, 14d
-    MVP Launch                                :milestone, after p1h, 0d
+    MVP Launch                                :milestone, m1, after p1h, 0d
 
     section Phase 2 - Growth
     Google Ads + LinkedIn integration         :p2a, after p1h, 21d
@@ -31,7 +31,7 @@ gantt
     Advanced dynamic segmentation             :p2e, after p2d, 14d
     Abandoned enquiry + re-engagement flows   :p2f, after p2c, 14d
     Agent performance dashboards              :p2g, after p2a, 14d
-    Phase 2 Release                           :milestone, after p2g, 0d
+    Phase 2 Release                           :milestone, m2, after p2g, 0d
 
     section Phase 3 - AI & Scale
     AI Assistant (next-best-action, content)  :p3a, after p2g, 28d
@@ -40,7 +40,7 @@ gantt
     Multi-tenant SaaS hardening               :p3d, after p3c, 21d
     Dynamics 365 connector (enterprise)       :p3e, after p3d, 21d
     Mobile agent app (PWA)                    :p3f, after p3d, 28d
-    Enterprise Release                        :milestone, after p3f, 0d
+    Enterprise Release                        :milestone, m3, after p3f, 0d
 ```
 
 ## 9.2 Phase Detail

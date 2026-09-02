@@ -137,11 +137,14 @@ POST   /v1/contacts/{id}/dsar/delete          Right-to-erasure request (cascades
 
 ## 3.4 Example: Create Lead (Website Form)
 
-```json
-POST /v1/leads
+```http
+POST /v1/leads HTTP/1.1
 Authorization: Bearer <public-form-token, scoped write:leads only>
 Idempotency-Key: 6b1f...e9
+Content-Type: application/json
+```
 
+```json
 {
   "source": { "channel": "Website", "utmSource": "google", "utmMedium": "cpc", "utmCampaign": "spring-promo" },
   "firstName": "Thandiwe",
@@ -153,8 +156,13 @@ Idempotency-Key: 6b1f...e9
 }
 ```
 
+Response:
+
+```http
+HTTP/1.1 201 Created
+```
+
 ```json
-201 Created
 {
   "leadId": "b6e2...",
   "status": "New",
@@ -164,8 +172,11 @@ Idempotency-Key: 6b1f...e9
 
 ## 3.5 Example: Lead Score Response
 
+```http
+GET /v1/contacts/{id}/scores/latest HTTP/1.1
+```
+
 ```json
-GET /v1/contacts/{id}/scores/latest
 {
   "contactId": "a91c...",
   "modelVersion": "lead-score-v3.2",

@@ -81,9 +81,13 @@
 | | Estimate (ZAR) |
 |---|---|
 | Development (one-off, Phase 2+3) | ≈ R 5.5M – R 6.3M |
-| Additional infra (first year at scale, blended run-rate) | ≈ R 1.1M – R 2.0M |
+| Additional infra (ramp-up during the ~7–9 month Phase 2+3 build, rising toward the monthly run-rate above as each capability goes live — not a full 12 months at steady-state) | ≈ R 1.1M – R 2.0M |
 | Optional Dynamics 365 licensing (if adopted) | Per-seat, ~R 900–R 1,600/user/month |
 | **Total additional Enterprise investment** | **≈ R 6.6M – R 8.3M** |
+
+> Once Enterprise capabilities are fully live, ongoing infra reverts to its
+> steady-state monthly run-rate (R 95,000 – R 290,000/mo, ≈ R 1.14M – R 3.48M/yr) —
+> budget for that as the recurring Year 2+ run cost, not the lower ramp-up figure above.
 
 ## 10.3 Combined View
 
