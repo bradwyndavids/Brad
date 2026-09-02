@@ -25,7 +25,7 @@ The AI layer serves two distinct needs and is built as two cooperating component
 | Source & acquisition | Channel (Facebook/Google/LinkedIn/WhatsApp/Referral/Website), campaign, ad creative, CPL of source |
 | Demographic/firmographic | Industry, location, age group, company size (if B2B) |
 | Declared intent | Product interest field, form completion depth, free-text enquiry sentiment |
-| Engagement behaviour | Email opens/clicks, WhatsApp reply rate/time, website session depth, time-since-last-touch |
+| Engagement behaviour | Email opens/clicks (real-time), WhatsApp/SMS reply rate/time (only as fresh as the last manually-uploaded status CSV — see [01-architecture.md](./01-architecture.md) §1.4), website session depth, time-since-last-touch |
 | Historical outcomes | Similar-segment historical conversion rate, prior campaign responses |
 | Call history | Number of attempts, past outcomes, time-of-day/day-of-week of past connects |
 | Recency/frequency | Days since capture, number of touches, velocity of engagement |
@@ -42,6 +42,11 @@ The AI layer serves two distinct needs and is built as two cooperating component
 - **Cold start**: leads with no engagement history yet fall back to a
   source/segment-level prior (historical conversion rate for that channel +
   industry + product combination) until enough behavioural signal accrues.
+- **Feature latency for manual channels**: WhatsApp/SMS engagement features are
+  only as fresh as the marketer's last status-CSV upload, not real-time like
+  email opens/clicks. The scoring pipeline should treat these as batch-updated
+  features (refreshed on upload, not per-event) rather than assume the
+  low-latency behaviour email/web features have.
 
 ### 5.2.4 MLOps Pipeline (Azure Machine Learning)
 
@@ -91,11 +96,18 @@ communication history, product catalogue) via Azure AI Search.
   required unsubscribe/opt-out footer, POPIA/GDPR-safe language) before being
   saved as a `MessageTemplate` draft — always human-reviewed/approved before
   first send of a new AI-generated template.
-- WhatsApp content must map to a **Meta pre-approved template** — the AI
-  Assistant can only draft the *variable* portions, not free-form outbound
-  WhatsApp messages outside the 24-hour session window (Meta policy).
+- **WhatsApp/SMS content is drafted, never sent, by the AI**: since these
+  channels are a manual CSV export a marketer sends by hand through the
+  WhatsApp Business App or an SMS tool (not the Cloud API — see
+  [01-architecture.md](./01-architecture.md) §1.4), the formal Meta
+  template-approval mechanism doesn't apply here the way it does for an API
+  integration. What does apply is WhatsApp's own anti-spam/broadcast limits on
+  the consumer app — AI-drafted WhatsApp content should stay short,
+  personalised, and sent only to contacts who've opted in and saved/messaged
+  the business number, per [11-compliance-security.md](./11-compliance-security.md) §11.4.
 - No AI output is auto-sent without either (a) being part of an already
-  human-approved journey step, or (b) explicit user action.
+  human-approved journey step (email), or (b) explicit user action — and for
+  WhatsApp/SMS, a human always sends the final message manually regardless.
 
 ## 5.4 Evaluation Metrics
 

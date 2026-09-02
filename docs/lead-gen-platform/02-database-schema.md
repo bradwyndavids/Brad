@@ -2,7 +2,11 @@
 
 Target: **Azure SQL Database** (system of record, relational integrity for CRM/pipeline)
 with **Cosmos DB** for high-volume, append-only engagement events (email opens/clicks,
-web activity, WhatsApp/SMS delivery receipts) that don't need relational joins.
+web activity) that don't need relational joins. SMS and WhatsApp are handled through a
+manual CSV export/import loop rather than a live API (see
+[01-architecture.md](./01-architecture.md) §1.4 and
+[07-marketing-automation-workflows.md](./07-marketing-automation-workflows.md) §7.8) —
+`LeadImportBatch` and `MessageExportBatch` below exist to support that loop.
 
 ## 2.1 Entity-Relationship Diagram (core CRM/marketing schema)
 
@@ -19,6 +23,10 @@ erDiagram
     LEAD ||--o{ LEAD_SCORE : "scored by"
     LEAD ||--o{ CONSENT_RECORD : "gives"
     LEAD ||--o{ DEDUPE_MATCH : "matched via"
+    LEAD_IMPORT_BATCH ||--o{ LEAD : "bulk-imports"
+    USER_ACCOUNT ||--o{ LEAD_IMPORT_BATCH : uploads
+
+    MESSAGE_EXPORT_BATCH ||--o{ COMMUNICATION_LOG : "batches for manual send"
 
     CONTACT }o--o| COMPANY : "works at"
     CONTACT ||--o{ PIPELINE_ENTRY : "progresses through"
@@ -139,17 +147,31 @@ CREATE TABLE Note (
 -- =========================================================
 CREATE TABLE LeadSource (
     LeadSourceId         INT IDENTITY PRIMARY KEY,
-    Channel              NVARCHAR(30) NOT NULL, -- Facebook, GoogleAds, Website, LinkedIn, WhatsApp, Referral
+    Channel              NVARCHAR(30) NOT NULL, -- Facebook, GoogleAds, Website, LinkedIn, WhatsApp (manual CSV import), Referral
     CampaignRef          NVARCHAR(200) NULL,     -- external campaign/ad/form id
     UtmSource            NVARCHAR(100) NULL,
     UtmMedium            NVARCHAR(100) NULL,
     UtmCampaign          NVARCHAR(100) NULL
 );
 
+CREATE TABLE LeadImportBatch ( -- one row per CSV upload (e.g. WhatsApp-sourced conversations, referral lists)
+    LeadImportBatchId    UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
+    TenantId              UNIQUEIDENTIFIER NOT NULL REFERENCES Tenant(TenantId),
+    LeadSourceId          INT NOT NULL REFERENCES LeadSource(LeadSourceId),
+    UploadedByUserId       UNIQUEIDENTIFIER NOT NULL REFERENCES UserAccount(UserId),
+    FileName               NVARCHAR(300) NOT NULL,
+    RowCount               INT NOT NULL DEFAULT 0,
+    SuccessCount            INT NOT NULL DEFAULT 0,
+    ErrorCount              INT NOT NULL DEFAULT 0,
+    ErrorDetailJson         NVARCHAR(MAX) NULL, -- per-row validation errors for the marketer to fix and re-upload
+    UploadedAtUtc            DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME()
+);
+
 CREATE TABLE Lead (
     LeadId               UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
     TenantId             UNIQUEIDENTIFIER NOT NULL REFERENCES Tenant(TenantId),
     LeadSourceId         INT NOT NULL REFERENCES LeadSource(LeadSourceId),
+    LeadImportBatchId    UNIQUEIDENTIFIER NULL REFERENCES LeadImportBatch(LeadImportBatchId), -- set for CSV-imported leads (e.g. WhatsApp); null for webhook/form-captured leads
     FirstName            NVARCHAR(100) NULL,
     LastName             NVARCHAR(100) NULL,
     Email                NVARCHAR(256) NULL,
@@ -256,6 +278,17 @@ CREATE TABLE JourneyStep (
     ConditionJson                NVARCHAR(MAX) NULL -- branch condition (e.g. skip if already engaged)
 );
 
+CREATE TABLE MessageExportBatch ( -- one row per CSV export of contacts queued for manual SMS/WhatsApp send
+    MessageExportBatchId    UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
+    TenantId                 UNIQUEIDENTIFIER NOT NULL REFERENCES Tenant(TenantId),
+    Channel                  NVARCHAR(20) NOT NULL, -- SMS, WhatsApp
+    RequestedByUserId         UNIQUEIDENTIFIER NULL REFERENCES UserAccount(UserId), -- null when queued automatically by a journey step
+    RowCount                  INT NOT NULL DEFAULT 0,
+    ExportedAtUtc              DATETIME2 NULL, -- set when the CSV is downloaded
+    StatusImportedAtUtc        DATETIME2 NULL, -- set when the send-status CSV is uploaded back
+    CreatedAtUtc               DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME()
+);
+
 CREATE TABLE CommunicationLog (
     CommunicationId                UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
     ContactId                      UNIQUEIDENTIFIER NOT NULL REFERENCES Contact(ContactId),
@@ -263,13 +296,16 @@ CREATE TABLE CommunicationLog (
     Channel                        NVARCHAR(20) NOT NULL, -- Email, SMS, WhatsApp
     Direction                      NVARCHAR(10) NOT NULL, -- Outbound, Inbound
     TemplateId                     UNIQUEIDENTIFIER NULL REFERENCES MessageTemplate(TemplateId),
-    Status                         NVARCHAR(20) NOT NULL, -- Sent, Delivered, Opened, Clicked, Bounced, Failed, Replied
+    RenderedBody                    NVARCHAR(MAX) NULL, -- merge-field-resolved text; required for SMS/WhatsApp CSV export rows
+    MessageExportBatchId            UNIQUEIDENTIFIER NULL REFERENCES MessageExportBatch(MessageExportBatchId), -- set for SMS/WhatsApp rows queued for manual send; null for automated Email sends
+    Status                         NVARCHAR(20) NOT NULL, -- Sent, Delivered, Opened, Clicked, Bounced, Failed, Replied, PendingManualSend, Exported
     SentAtUtc                      DATETIME2 NULL,
     DeliveredAtUtc                 DATETIME2 NULL,
     OpenedAtUtc                    DATETIME2 NULL,
     ClickedAtUtc                   DATETIME2 NULL,
-    ProviderMessageId               NVARCHAR(200) NULL,
-    INDEX IX_CommLog_Contact (ContactId)
+    ProviderMessageId               NVARCHAR(200) NULL, -- null for manually-sent SMS/WhatsApp (no provider API); populated for Email via SendGrid
+    INDEX IX_CommLog_Contact (ContactId),
+    INDEX IX_CommLog_ExportBatch (MessageExportBatchId)
 );
 
 -- =========================================================
@@ -341,8 +377,8 @@ CREATE TABLE AuditLog (
 
 | Store | Purpose | Retention |
 |---|---|---|
-| **Cosmos DB** (`events` container, partitioned by `contactId`) | High-volume engagement events: page views, email pixel opens, link clicks, WhatsApp delivery/read receipts | 24 months, then archived to Data Lake |
-| **Blob Storage** | Call recordings, exported reports, uploaded creative assets | Per POPIA/GDPR retention policy (see [11-compliance-security.md](./11-compliance-security.md)) |
+| **Cosmos DB** (`events` container, partitioned by `contactId`) | High-volume engagement events: page views, email pixel opens, link clicks | 24 months, then archived to Data Lake |
+| **Blob Storage** | Call recordings, exported reports, uploaded creative assets, and the CSV files behind `LeadImportBatch`/`MessageExportBatch` (lead-import CSVs, outreach-export CSVs, send-status CSVs) | Per POPIA/GDPR retention policy (see [11-compliance-security.md](./11-compliance-security.md)); CSV files containing PII are deleted from Blob Storage on a short retention window (see §11.4) once their batch is closed out |
 | **Azure Synapse / Data Lake** | Historical analytics + ML training feature store | 5 years (aggregated), PII minimised |
 
 ## 2.4 Key Design Notes
@@ -362,3 +398,11 @@ CREATE TABLE AuditLog (
   immutable and auditable (POPIA/GDPR require proof of consent, not just a boolean).
 - Every write-path table that holds personal data is covered by `AuditLog` for
   full traceability of who changed/exported/deleted what and when.
+- `LeadImportBatch` and `MessageExportBatch` exist because SMS and WhatsApp are
+  handled through a manual CSV round-trip, not a live API (see
+  [01-architecture.md](./01-architecture.md) §1.4): `LeadImportBatch` tracks
+  who uploaded a CSV of new leads (e.g. compiled WhatsApp conversations) and
+  with what success/error counts; `MessageExportBatch` groups the
+  `CommunicationLog` rows a marketer downloaded for manual sending and records
+  when the corresponding send-status CSV was uploaded back. Both give the same
+  audit trail a live API integration would have provided automatically.

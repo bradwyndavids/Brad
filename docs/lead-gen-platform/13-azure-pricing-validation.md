@@ -7,14 +7,22 @@ provides a ready-to-send request pack for getting **actual quotes** — public
 retail pricing is not a quote, and real Azure bills are usually lower once an
 Enterprise Agreement / CSP discount and reserved-capacity pricing are applied.
 
-> **What this document is not**: a substitute for talking to Microsoft, a CSP
-> partner, and a WhatsApp Business Solution Provider. Treat §13.7 as the pack
-> to send them, and update this document with the real numbers once quotes
-> come back.
+> **What this document is not**: a substitute for talking to Microsoft and a
+> CSP partner. Treat §13.7 as the pack to send them, and update this document
+> with the real numbers once quotes come back.
+
+> **Scope note**: the platform no longer integrates with a live SMS gateway or
+> the WhatsApp Business Cloud API — SMS and WhatsApp are handled through a
+> manual CSV export/import process instead (see
+> [01-architecture.md](./01-architecture.md) §1.4). §13.4 and part of §13.7
+> below (Twilio/SMS-aggregator/WhatsApp BSP pricing) are kept as **reference
+> pricing**, not active budget corrections — useful if that decision is ever
+> revisited (see [12-assumptions-register.md](./12-assumptions-register.md)
+> row B11), not something to action now.
 
 ## 13.1 Exchange Rate Assumption
 
-All Azure/Meta/SendGrid/Twilio/OpenAI billing is in **USD**; the original
+All Azure/Meta/SendGrid/OpenAI billing is in **USD**; the original
 budget converted to ZAR at an assumed rate. As of early September 2026:
 
 | Rate point | Value |
@@ -51,13 +59,18 @@ the planning rate — re-run them at whatever rate Finance prefers.
 | Azure OpenAI — GPT-4o class model | $2.50 / million input tokens, $10.00 / million output tokens (pay-as-you-go) | Original budget: R10,000–R50,000/mo, volume-dependent — **directionally right, but needs a bottom-up model**: e.g. 1,000 AI-generated emails/month × ~800 tokens each (input+output) ≈ 800K tokens ≈ **$5–6/month** for content generation alone; the real driver of cost at scale is next-best-action / RAG calls per lead, which needs its own per-lead token budget once Phase 3 is scoped (see [12-assumptions-register.md](./12-assumptions-register.md) row B7) |
 | Azure Machine Learning — managed online endpoint (e.g. Standard_DS3_v2-class) | ≈ $0.20–$0.29/hour per instance | A single always-on scoring endpoint ≈ $145–$210/mo ≈ **R2,500–R3,600/mo** — sits comfortably inside the original R15,000–R40,000/mo range, which also covers training pipeline compute (Synapse/AML training jobs run on-demand, not continuously) |
 
-## 13.4 Messaging Vendors — Sourced Pricing (corrects the original budget)
+## 13.4 Messaging Vendors — Reference Pricing (SMS/WhatsApp removed from platform scope)
 
-| Service | Sourced rate | Correction needed |
+**These two rows are not an active budget line** — the platform uses a manual
+CSV process for SMS/WhatsApp, not these vendors (see the scope note above).
+Kept here so the real cost of "going back to an API integration" is on record
+if [row B11](./12-assumptions-register.md) ever gets revisited.
+
+| Service | Sourced rate | What it would mean if adopted later |
 |---|---|---|
-| **Twilio SMS to South Africa** | **≈ $0.109/message** (≈ R1.85 at R17/USD) | **The original SMS gateway line (R3,000–R8,000/mo) assumed a much lower per-message cost.** At Twilio's SA rate, that budget only covers **~1,600–4,300 messages/month** — likely too low for an MVP running welcome/follow-up/callback-confirmation SMS across a growing lead base. Either (a) re-budget SMS at Twilio's real rate for the expected message volume, or (b) switch to a cheaper SA-focused aggregator (regional providers were quoted in market research as low as $0.004–$0.007/message — **verify directly, third-party comparison figures, not a quote**) |
-| **WhatsApp Business Platform — pricing model change** | Meta is moving **service/utility messages to per-message billing from 1 October 2026** (utility ≈ R0.12/message, marketing ≈ R0.62/message, authentication ≈ R0.12/message, international auth ≈ R0.32/message) | This platform's WhatsApp integration lands in Phase 2 — **by the time it ships, the old "first message in a 24-hour window is effectively bundled" model will already be gone.** Every WhatsApp trigger in [07-marketing-automation-workflows.md](./07-marketing-automation-workflows.md) §7.6 (callback confirmations, hot-lead alerts, re-engagement) needs re-costing under the new per-message rate card, not the model assumed when the original budget was written. At even modest volume (10,000 utility messages/month) this is only ≈ R1,200/mo — cheap in isolation, but marketing-category messages (R0.62 each) are materially more expensive and should be modelled separately from utility/transactional sends |
-| **SendGrid (email)** | Essentials tier ≈ $19.95/mo for up to ~100,000 emails/mo | Consistent with the original R1,500–R4,000/mo estimate — **no correction needed** at MVP volume |
+| **Twilio SMS to South Africa** | **≈ $0.109/message** (≈ R1.85 at R17/USD) | At this rate, 10,000 messages/month ≈ R18,500/mo — a real budget line to add back if the manual process is ever replaced with an API integration. Cheaper SA-focused aggregators were referenced in market research as low as $0.004–$0.007/message (**unverified third-party comparison, not a quote** — see the SMS-aggregator request template in §13.7) |
+| **WhatsApp Business Platform — pricing model change** | Meta moved **service/utility messages to per-message billing from 1 October 2026** (utility ≈ R0.12/message, marketing ≈ R0.62/message, authentication ≈ R0.12/message, international auth ≈ R0.32/message) | Irrelevant to this platform's budget since there's no WhatsApp API integration to bill against. Relevant again only if a future API integration is adopted — at that point, re-cost against whatever Meta's rate card is *then*, not this snapshot |
+| **SendGrid (email)** | Essentials tier ≈ $19.95/mo for up to ~100,000 emails/mo | This one **is** active — email remains the platform's only automated send channel. Consistent with the original R1,500–R4,000/mo estimate — no correction needed at MVP volume |
 
 ## 13.5 Reporting / BI — Correction Needed
 
@@ -71,16 +84,16 @@ the planning rate — re-run them at whatever rate Finance prefers.
 reports embedded via Microsoft Fabric F-SKU capacity" rather than "Power BI
 Embedded" as a standalone product, since that's no longer purchasable.
 
-## 13.6 Summary of Required Corrections to the Budget Document
+## 13.6 Corrections Applied
 
-| Doc | Section | Correction |
-|---|---|---|
-| [08-tech-stack.md](./08-tech-stack.md) | Analytics/BI row | Rename "Power BI Embedded" → "Power BI reporting via Microsoft Fabric F-SKU capacity" |
-| [10-budget.md](./10-budget.md) | §10.1 SMS gateway line | Re-cost against Twilio's actual SA rate (~$0.109/msg) or name a specific cheaper SA aggregator once quoted |
-| [10-budget.md](./10-budget.md) | §10.2 WhatsApp line | Re-cost against Meta's post-1-Oct-2026 per-message rate card, split by utility vs. marketing message volume |
-| [10-budget.md](./10-budget.md) | §10.2 "Power BI Embedded capacity" line | Rename to Fabric F-SKU; figure itself is broadly still in range |
-| [10-budget.md](./10-budget.md) | Exchange rate basis | State the R17.00–R17.50/USD planning rate explicitly rather than leaving the ZAR figures unsourced |
-| [11-compliance-security.md](./11-compliance-security.md) | §11.2 WhatsApp session-window note | Add that Meta's per-message billing for service messages starts 1 Oct 2026 — the compliance behaviour (template-only outside the 24h window) is unchanged, but it now has a direct per-message cost attached even inside the window |
+| Doc | Section | Correction | Status |
+|---|---|---|---|
+| [08-tech-stack.md](./08-tech-stack.md) | Analytics/BI row | Renamed "Power BI Embedded" → "Power BI reporting via Microsoft Fabric F-SKU capacity" | ✅ Applied |
+| [10-budget.md](./10-budget.md) | Exchange rate basis | Stated the R17.00/USD planning rate explicitly rather than leaving the ZAR figures unsourced | ✅ Applied |
+| [10-budget.md](./10-budget.md) | §10.2 "Power BI Embedded capacity" line | Renamed to Fabric F-SKU; figure itself was broadly still in range | ✅ Applied |
+| [10-budget.md](./10-budget.md) | §10.1/10.2 SMS gateway + WhatsApp lines | **Superseded, not corrected**: both channels were removed from vendor scope entirely (manual CSV process instead — see [01-architecture.md](./01-architecture.md) §1.4), so the lines were deleted from the budget rather than re-costed against Twilio's/Meta's rate cards. Those rate cards are kept in §13.4 as reference only | ✅ Applied (scope change) |
+| [11-compliance-security.md](./11-compliance-security.md) | §11.2 | Reworked to reflect that WhatsApp compliance (24-hour window, anti-spam limits) is now a human-process control the platform can't technically enforce, not an automation-engine-blocked one — see new §11.5 for the PII-handling controls the manual process needs | ✅ Applied |
+| [02-database-schema.md](./02-database-schema.md), [03-api-design.md](./03-api-design.md), [07-marketing-automation-workflows.md](./07-marketing-automation-workflows.md) | throughout | Added `LeadImportBatch`/`MessageExportBatch` tables, `/v1/leads/import` + `/v1/exports/messages` + `/v1/imports/message-status` endpoints, and the full CSV round-trip flow (§7.8) that replaces the SMS/WhatsApp API integration | ✅ Applied |
 
 ## 13.7 Vendor Quote Request Pack
 
@@ -107,27 +120,30 @@ Send the following to get **actual** quotes rather than public retail pricing.
 >   better discount than retail/pay-as-you-go pricing at our expected spend
 >   level, and what reserved-capacity/savings-plan options apply
 
-### To a WhatsApp Business Solution Provider (e.g. Twilio, 360dialog, MessageBird)
+### Not needed for MVP — kept on file in case row B11 is revisited
 
-> We need WhatsApp Business Platform access for a South African call-centre
-> business, expecting approximately [X] utility/transactional messages/month
-> (callback confirmations, alerts) and [Y] marketing messages/month
-> (journey nurture sends), post the 1 October 2026 Meta pricing change.
-> Please quote your BSP platform fee plus Meta's pass-through per-message
-> rate, and confirm South African number provisioning and WhatsApp Business
-> verification support/timeline.
+The platform's current design has no SMS/WhatsApp vendor (manual CSV process
+instead — see the scope note above), so there's nothing to quote here today.
+If SMS/WhatsApp volume ever outgrows what a marketer can export/send/re-import
+by hand (see [07-marketing-automation-workflows.md](./07-marketing-automation-workflows.md)
+§7.8), these are the requests to send:
 
-### To an SMS aggregator with strong South African coverage
+> **To a WhatsApp Business Solution Provider** (e.g. Twilio, 360dialog,
+> MessageBird): We need WhatsApp Business Platform access for a South African
+> call-centre business, expecting approximately [X] utility/transactional
+> messages/month (callback confirmations, alerts) and [Y] marketing
+> messages/month (journey nurture sends). Please quote your BSP platform fee
+> plus Meta's pass-through per-message rate, and confirm South African number
+> provisioning and WhatsApp Business verification support/timeline.
 
-> We need outbound (and ideally two-way) SMS to South African mobile numbers
-> at approximately [X] messages/month at launch, scaling to [Y] within 12
-> months. Please quote per-message rate, any monthly platform fee, and
-> confirm delivery-receipt/webhook support for our automation engine.
+> **To an SMS aggregator with strong South African coverage**: We need
+> outbound (and ideally two-way) SMS to South African mobile numbers at
+> approximately [X] messages/month at launch, scaling to [Y] within 12 months.
+> Please quote per-message rate, any monthly platform fee, and confirm
+> delivery-receipt/webhook support for our automation engine.
 
-**Fill in [X]/[Y] volumes once the business has a realistic MVP lead-volume
-estimate** — that number doesn't exist yet in this blueprint and should come
-from the business's actual paid-media budget and expected lead-to-message
-ratio, not be guessed.
+Fill in [X]/[Y] volumes from the business's actual paid-media budget and
+expected lead-to-message ratio, not a guess, if/when this is revisited.
 
 ## 13.8 What Changes This Doesn't Cover
 

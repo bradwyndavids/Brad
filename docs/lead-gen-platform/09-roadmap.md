@@ -25,18 +25,17 @@ gantt
 
     section Phase 2 - Growth
     Google Ads + LinkedIn integration         :p2a, after p1h, 21d
-    WhatsApp Business integration             :p2b, after p1h, 21d
-    SMS automation                            :p2c, after p2b, 14d
+    Manual outreach CSV export/import         :p2b, after p1h, 10d
     AI Lead Scoring v1 (Azure ML)             :p2d, after p1h, 35d
     Advanced dynamic segmentation             :p2e, after p2d, 14d
-    Abandoned enquiry + re-engagement flows   :p2f, after p2c, 14d
+    Abandoned enquiry + re-engagement flows   :p2f, after p2b, 14d
     Agent performance dashboards              :p2g, after p2a, 14d
-    Phase 2 Release                           :milestone, m2, after p2g, 0d
+    Phase 2 Release                           :milestone, m2, after p2e p2g, 0d
 
     section Phase 3 - AI & Scale
     AI Assistant (next-best-action, content)  :p3a, after p2g, 28d
     Referral campaign tracking                :p3b, after p2g, 14d
-    Power BI embedded advanced reporting/ROI  :p3c, after p3a, 21d
+    Advanced reporting/ROI (Fabric capacity)  :p3c, after p3a, 21d
     Multi-tenant SaaS hardening               :p3d, after p3c, 21d
     Dynamics 365 connector (enterprise)       :p3e, after p3d, 21d
     Mobile agent app (PWA)                    :p3f, after p3d, 28d
@@ -65,8 +64,13 @@ gantt
 
 ### Phase 2 — Growth (~10–12 weeks)
 - Additional channels: Google Ads, LinkedIn Lead Gen Forms
-- WhatsApp Business Cloud API integration (opt-in capture + messaging)
-- SMS automation and behavioural triggers
+- Manual outreach CSV export/import for SMS/WhatsApp (queue, download, send
+  manually, upload status — see
+  [07-marketing-automation-workflows.md](./07-marketing-automation-workflows.md)
+  §7.8); no Meta WhatsApp Business verification or SMS gateway procurement
+  needed, which removes one of the roadmap's biggest external dependencies
+  (compare [12-assumptions-register.md](./12-assumptions-register.md) row R4)
+- Behavioural triggers wired to the manual outreach queue
 - AI Lead Scoring v1 (purchase likelihood, quality score) live in agent queue
 - Abandoned-enquiry and re-engagement journeys
 - Agent performance dashboards
@@ -97,5 +101,5 @@ gantt
 | Milestone | Exit Criteria |
 |---|---|
 | MVP Launch | Leads flow from Website + Facebook → validated, deduped, scored (rule-based) → assigned to agent → outcome logged → basic dashboard live; POPIA/GDPR consent + audit trail verified |
-| Phase 2 Release | All 6 lead sources live; AI scoring in production; WhatsApp/SMS automation live; agent performance reporting live |
+| Phase 2 Release | All 6 lead sources live (WhatsApp via manual CSV import); AI scoring in production; manual outreach CSV export/import live for SMS/WhatsApp; agent performance reporting live |
 | Enterprise Release | AI Assistant live; multi-tenant ready; enterprise reporting/ROI; optional Dynamics 365 connector; mobile agent experience |

@@ -19,6 +19,10 @@
 - **Webhooks out**: the platform emits its own webhooks (`lead.created`,
   `lead.scored`, `contact.stage_changed`, `call.completed`) so it can integrate with
   Dynamics 365 or other downstream systems.
+- **No live SMS/WhatsApp send API**: there is no `/v1/webhooks/whatsapp` and no
+  outbound SMS/WhatsApp send endpoint. Those channels are handled through the
+  CSV import/export endpoints in §3.3 — see
+  [01-architecture.md](./01-architecture.md) §1.4 for why.
 
 ## 3.2 Core Resources
 
@@ -39,7 +43,10 @@
 | Calls | `/v1/contacts/{id}/calls` | Call outcome log |
 | Reports | `/v1/reports/*` | Aggregated KPIs |
 | AI Assistant | `/v1/ai/*` | Next-best-action, content generation |
-| Webhooks (inbound) | `/v1/webhooks/{channel}` | Meta, Google, LinkedIn, WhatsApp receivers |
+| Webhooks (inbound) | `/v1/webhooks/{channel}` | Meta (Facebook), Google, LinkedIn receivers — **no WhatsApp webhook**, see below |
+| Lead Imports | `/v1/leads/import` | CSV bulk lead import (WhatsApp-sourced conversations, referral lists) |
+| Message Exports | `/v1/exports/messages` | CSV export of contacts + rendered content queued for manual SMS/WhatsApp send |
+| Message Status Imports | `/v1/imports/message-status` | CSV upload of manual send outcomes (sent/delivered/failed/replied) |
 | Consent | `/v1/contacts/{id}/consent` | Consent grant/withdraw, DSAR export/delete |
 
 ## 3.3 Representative Endpoint Catalogue
@@ -54,7 +61,17 @@ POST   /v1/leads/{leadId}/promote         Validate + dedupe + promote to Contact
 POST   /v1/webhooks/facebook               Meta Lead Ads webhook receiver (signature-verified)
 POST   /v1/webhooks/google-ads             Google Ads lead form webhook receiver
 POST   /v1/webhooks/linkedin               LinkedIn Lead Gen Forms webhook receiver
-POST   /v1/webhooks/whatsapp               WhatsApp Business Cloud API webhook receiver
+POST   /v1/leads/import                    Bulk-upload a CSV of leads (WhatsApp-sourced conversations, referral lists) — creates a LeadImportBatch, each row enters the same validate/dedupe/score pipeline
+GET    /v1/leads/import/{batchId}          Retrieve an import batch's status (row/success/error counts, per-row errors)
+```
+
+### Manual outreach (SMS / WhatsApp — CSV export/import, no live send API)
+
+```
+GET    /v1/exports/messages?channel=WhatsApp&status=PendingManualSend   Preview contacts currently queued for manual send
+POST   /v1/exports/messages                CSV export request — creates a MessageExportBatch, returns a downloadable CSV of {contactId, phone, name, channel, renderedMessage, journeyStepId}
+GET    /v1/exports/messages/{batchId}      Retrieve an export batch's status (row count, exported timestamp, whether status has been imported back)
+POST   /v1/imports/message-status          Upload a CSV of send outcomes {contactId or exportRowId, status, sentAtUtc, notes} — updates the matching CommunicationLog rows
 ```
 
 ### CRM
@@ -195,3 +212,10 @@ GET /v1/contacts/{id}/scores/latest HTTP/1.1
 - Contract tests (Pact/Dredd) run in CI against the spec before deploy.
 - All PII fields tagged in the spec (`x-pii: true`) so tooling can auto-generate
   data-flow diagrams for POPIA/GDPR records-of-processing documentation.
+- The CSV endpoints (`/v1/leads/import`, `/v1/exports/messages`,
+  `/v1/imports/message-status`) are **not public** — unlike the webhook
+  receivers, they require an authenticated web-app session scoped to
+  Marketing Manager or Call Centre Manager (see
+  [04-roles-permissions.md](./04-roles-permissions.md)), since a downloaded
+  CSV is a PII export in the POPIA/GDPR sense. Every call is written to
+  `AuditLog` with row counts, per [11-compliance-security.md](./11-compliance-security.md) §11.4.

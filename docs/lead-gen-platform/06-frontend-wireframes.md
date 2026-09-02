@@ -77,7 +77,7 @@ Web-based SaaS frontend (React + Next.js), responsive, role-aware navigation
 │  • 2026-08-30 09:12  AI Score computed: 86                          │
 │  • 2026-08-29        WhatsApp opt-in confirmed                      │
 ├────────────────────────────────────────────────────────────────────┤
-│ [+ Add Note]                          [Log Call]  [Send Message]   │
+│ [+ Add Note]     [Log Call]  [Send Email]  [Queue SMS/WhatsApp ▾]  │
 └────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -108,7 +108,8 @@ Web-based SaaS frontend (React + Next.js), responsive, role-aware navigation
 │         │                                                            │
 │   [Send: Welcome Email] ──▶ [Wait: 1 day] ──▶ [Condition: Opened?]  │
 │                                                     │yes    │no      │
-│                                          [Send: SMS Offer] [Send WA] │
+│                                     [Queue: SMS Offer] [Queue: WA]   │
+│                                     (CSV export, manual send)        │
 │                                                     │              │
 │                                          [Wait: 3 days]              │
 │                                                     │              │
@@ -116,12 +117,44 @@ Web-based SaaS frontend (React + Next.js), responsive, role-aware navigation
 │                                                     │yes             │
 │                                          [Assign to Agent Queue]     │
 │                                                                      │
-│   Drag-and-drop step palette: Send Email | Send SMS | Send WhatsApp │
-│   | Wait | Condition | Update Field | Assign Agent | End            │
+│   Drag-and-drop step palette: Send Email | Queue SMS (CSV) |        │
+│   Queue WhatsApp (CSV) | Wait | Condition | Update Field |          │
+│   Assign Agent | End                                                │
+│                                                                      │
+│   ℹ Queue steps add the contact + rendered message to the Manual    │
+│     Outreach Queue (see §6.7) — nothing sends automatically.        │
 └────────────────────────────────────────────────────────────────────┘
 ```
 
-## 6.7 Call Centre Agent Dashboard
+## 6.7 Manual Outreach Queue (Marketing Manager / Call Centre Manager)
+
+```
+┌────────────────────────────────────────────────────────────────────┐
+│ Channel: [WhatsApp ▾]     Pending: 214 contacts     Last export: —  │
+├────────────────────────────────────────────────────────────────────┤
+│ ☐  Contact          Phone            Message (preview)      Source │
+│ ☐  Thandiwe Nkosi   +27 82 123 4567  "Hi Thandiwe, just..." Journey│
+│ ☐  Sipho Dube       +27 71 555 0192  "Following up on..."   Agent  │
+│ ☐  Anna Botha       +27 83 222 8841  "Reminder: your..."    Journey│
+├────────────────────────────────────────────────────────────────────┤
+│ [Select All]                              [Export CSV ⬇] (214 rows)│
+├────────────────────────────────────────────────────────────────────┤
+│ ℹ After exporting, send these manually via the WhatsApp Business    │
+│   App. When done, upload the results below to close the loop.       │
+├────────────────────────────────────────────────────────────────────┤
+│ Upload send-status CSV:  [Choose file...]  [Upload & Apply]         │
+│ Last upload: 2026-09-01 16:40 by K. Mokoena — 198 sent, 3 failed,   │
+│ 13 no-status (still pending)                                        │
+└────────────────────────────────────────────────────────────────────┘
+```
+
+New leads compiled from WhatsApp conversations use the same pattern in
+reverse — a **"Import Leads"** screen (Leads list → `[Import CSV ▾]`) accepts
+a CSV, runs it through validation/dedupe/scoring like any other source, and
+shows a per-row success/error summary (`LeadImportBatch`, see
+[02-database-schema.md](./02-database-schema.md) §2.2).
+
+## 6.8 Call Centre Agent Dashboard
 
 ```
 ┌────────────────────────────────────────────────────────────────────┐
@@ -139,7 +172,7 @@ Web-based SaaS frontend (React + Next.js), responsive, role-aware navigation
 └────────────────────────────────────────────────────────────────────┘
 ```
 
-## 6.8 Call Centre Manager Dashboard
+## 6.9 Call Centre Manager Dashboard
 
 ```
 ┌────────────────────────────────────────────────────────────────────┐
@@ -154,7 +187,7 @@ Web-based SaaS frontend (React + Next.js), responsive, role-aware navigation
 └────────────────────────────────────────────────────────────────────┘
 ```
 
-## 6.9 Design System Notes
+## 6.10 Design System Notes
 
 - Component library: shared design tokens (colour, spacing, type) across all
   dashboards; charts via a consistent data-viz component set.
