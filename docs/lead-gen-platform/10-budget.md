@@ -2,7 +2,13 @@
 
 > Figures are indicative planning estimates (ZAR, at approx. blended South African
 > dev-market rates) for scoping purposes — refine with vendor quotes and a detailed
-> estimation workshop before committing to a fixed-price build.
+> estimation workshop before committing to a fixed-price build. USD-billed vendor
+> costs (Azure, Meta, SendGrid, Twilio, OpenAI) are converted at an assumed
+> **R17.00/USD** planning rate (a buffer above the ~R16.00 spot rate as of early
+> September 2026) — see [13-azure-pricing-validation.md](./13-azure-pricing-validation.md)
+> for sourced current pricing, the exchange-rate basis, and a small number of
+> corrections to the figures below (SMS gateway, WhatsApp, and the Power BI
+> Embedded line item, which is a retired product).
 
 ## 10.1 MVP Budget (Phase 0 + Phase 1, ~4–5 months)
 
@@ -28,7 +34,7 @@
 | Cosmos DB (provisioned/serverless, MVP volume) | R 3,000 – R 6,000 |
 | Azure AD B2C (per MAU, MVP volume) | R 1,500 – R 3,000 |
 | SendGrid (email, MVP volume) | R 1,500 – R 4,000 |
-| SMS gateway (per-message, MVP volume) | R 3,000 – R 8,000 |
+| SMS gateway (per-message, MVP volume) | R 3,000 – R 8,000 ⚠️ *if using an SA-focused aggregator; Twilio's SA rate would push this materially higher at the same volume — see [13-azure-pricing-validation.md](./13-azure-pricing-validation.md) §13.4* |
 | Monitoring/Sentinel/Key Vault | R 2,000 – R 4,000 |
 | **Infra subtotal (monthly)** | **≈ R 29,000 – R 62,000/mo** |
 
@@ -71,8 +77,8 @@
 | Azure ML (training + managed online endpoints) | R 15,000 – R 40,000 |
 | Azure OpenAI Service (AI Assistant usage-based) | R 10,000 – R 50,000 (volume-dependent) |
 | Azure Synapse Analytics | R 10,000 – R 25,000 |
-| Power BI Embedded capacity | R 15,000 – R 35,000 |
-| WhatsApp Business Cloud API (conversation-based pricing, scaled volume) | R 20,000 – R 80,000 |
+| Power BI reporting via Microsoft Fabric F-SKU capacity | R 15,000 – R 35,000 |
+| WhatsApp Business Cloud API (per-message pricing effective 1 Oct 2026, scaled volume — see [13-azure-pricing-validation.md](./13-azure-pricing-validation.md) §13.4 for the post-change rate card) | R 20,000 – R 80,000 |
 | Increased Azure SQL/Cosmos/API Mgmt tiers (scale) | R 25,000 – R 60,000 |
 | **Additional infra subtotal (monthly, at scale)** | **≈ R 95,000 – R 290,000/mo** |
 

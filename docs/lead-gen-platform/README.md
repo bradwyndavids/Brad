@@ -24,6 +24,8 @@ read and maintained independently.
 | 9 | [09-roadmap.md](./09-roadmap.md) | Development roadmap: MVP → Enterprise, phased delivery |
 | 10 | [10-budget.md](./10-budget.md) | Budget estimation for MVP and Enterprise builds |
 | 11 | [11-compliance-security.md](./11-compliance-security.md) | POPIA/GDPR compliance, Meta API compliance, security controls, audit logging |
+| 12 | [12-assumptions-register.md](./12-assumptions-register.md) | Stakeholder review checklist — every material roadmap/budget assumption, its risk, and a sign-off tracker |
+| 13 | [13-azure-pricing-validation.md](./13-azure-pricing-validation.md) | Sourced current Azure/vendor pricing, corrections to the original budget, and a vendor-quote request pack |
 
 ## Executive Summary
 

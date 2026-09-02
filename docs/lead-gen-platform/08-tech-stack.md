@@ -10,7 +10,7 @@
 | Database (NoSQL/events) | **Cosmos DB** | Massive-scale engagement event ingestion, partitioned by contact, low-latency writes |
 | CRM layer | Custom CRM service (this platform) with optional **Dynamics 365 Sales** connector for enterprise tier | Custom CRM keeps MVP cost down and data model tailored to this business; Dynamics 365 offered as an enterprise-tier integration/migration path, not a hard MVP dependency |
 | Email | **SendGrid** (Azure-native partner) for MVP; **Dynamics 365 Marketing** as enterprise upsell | SendGrid is fast to integrate, generous deliverability tooling, pay-as-you-go |
-| SMS | **Twilio** or **Clickatell** (strong ZA/EU coverage) | Reliable delivery, two-way SMS, good local carrier support for POPIA-region rollout |
+| SMS | **Clickatell** (SA-headquartered) as default; Twilio only if its global feature set is required | Twilio's published South Africa SMS rate (≈ $0.109/message, see [13-azure-pricing-validation.md](./13-azure-pricing-validation.md) §13.4) is materially higher than SA-focused aggregators — get quotes from both before committing, but budget on the SA-focused option by default |
 | WhatsApp | **Meta WhatsApp Business Cloud API** (direct, or via a Meta Business Solution Provider like Twilio/360dialog) | Official, compliant channel access |
 | AI / ML | **Azure Machine Learning** (lead scoring), **Azure OpenAI Service** (AI Assistant), **Azure AI Search** (RAG grounding) | Native Azure integration, managed MLOps, enterprise data-privacy controls (no training on tenant data) |
 | Hosting/Compute | **Azure Container Apps** (services) + **Azure Functions** (event-driven/webhooks) | Serverless-friendly scaling, cost-efficient for spiky lead-ad-driven traffic |
@@ -18,7 +18,7 @@
 | Messaging/Events | **Azure Service Bus** | Reliable pub/sub for ingestion → processing → automation fan-out |
 | Identity | **Azure AD B2C** | Managed OIDC, MFA, social/enterprise login, B2C+B2B in one platform |
 | Secrets | **Azure Key Vault** | Centralised secret/cert management with managed-identity access |
-| Analytics/BI | **Power BI Embedded** + **Azure Synapse Analytics** | Native reporting embedding into the SaaS dashboard, strong ZA/EU enterprise familiarity |
+| Analytics/BI | **Power BI reporting embedded via Microsoft Fabric F-SKU capacity** (legacy Power BI Embedded A-SKUs are retired) + **Azure Synapse Analytics** | Native reporting embedding into the SaaS dashboard, strong ZA/EU enterprise familiarity — see [13-azure-pricing-validation.md](./13-azure-pricing-validation.md) §13.5 for current licensing model and pricing |
 | Observability | **Azure Monitor + Application Insights**, **Microsoft Sentinel** for security/audit SIEM | Full-stack tracing, alerting, compliance-grade audit trail |
 | CI/CD | **GitHub Actions** or **Azure DevOps Pipelines** | IaC-driven (Bicep/Terraform) multi-environment deploys |
 | IaC | **Bicep** (native Azure) or **Terraform** | Reproducible environments, PR-reviewed infra changes |

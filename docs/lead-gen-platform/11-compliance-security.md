@@ -31,7 +31,14 @@
 - **WhatsApp 24-hour session rule**: outbound messages outside an active
   customer-initiated 24-hour window use only Meta-approved message templates
   (enforced at the `MessageTemplate.WhatsAppTemplateName` level — free-form send
-  is blocked outside the window by the automation engine).
+  is blocked outside the window by the automation engine). This compliance
+  behaviour is unaffected by Meta's move to per-message billing for
+  service/utility messages from **1 October 2026** — but that change means a
+  per-message cost now attaches even to sends inside the 24-hour window, which
+  the automation engine's frequency-capping (§7.7) should account for as a
+  cost control, not only a compliance one. See
+  [13-azure-pricing-validation.md](./13-azure-pricing-validation.md) §13.4 for
+  the rate card.
 - **Data retention per platform policy**: lead data from Meta sources is retained
   only as long as necessary and deleted/anonymised in line with Meta's Lead Ads
   data-handling requirements and the tenant's own retention policy.
